@@ -5,34 +5,18 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 import wikipediaapi
 
-# -----------------------------------
-# LLM SETUP
-# -----------------------------------
-
 llm = Ollama(
     model="llama3:8b"
 )
-
-# -----------------------------------
-# WIKIPEDIA SETUP
-# -----------------------------------
 
 wiki = wikipediaapi.Wikipedia(
     language='en',
     user_agent='NGOConnectAI/1.0'
 )
 
-# -----------------------------------
-# EMBEDDING MODEL
-# -----------------------------------
-
 embedding_model = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
-
-# -----------------------------------
-# NGO MAPPINGS
-# -----------------------------------
 
 NGO_MAPPINGS = {
 
@@ -60,27 +44,15 @@ NGO_MAPPINGS = {
     "doctors without borders": "Médecins Sans Frontières"
 }
 
-# -----------------------------------
-# NGO DETECTION
-# -----------------------------------
-
 def find_ngo(question):
 
     question_lower = question.lower()
-
-    # -----------------------------------
-    # PREDEFINED NGO MAPPINGS
-    # -----------------------------------
 
     for key in NGO_MAPPINGS:
 
         if key in question_lower:
 
             return NGO_MAPPINGS[key]
-
-    # -----------------------------------
-    # DYNAMIC NGO EXTRACTION
-    # -----------------------------------
 
     words_to_remove = [
 
@@ -105,10 +77,6 @@ def find_ngo(question):
 
     cleaned_question = cleaned_question.strip()
 
-    # -----------------------------------
-    # SPECIAL NGO HANDLING
-    # -----------------------------------
-
     if "akshaya patra" in cleaned_question:
 
         return "Akshaya Patra Foundation"
@@ -123,20 +91,11 @@ def find_ngo(question):
 
     return cleaned_question.title()
 
-# -----------------------------------
-# MAIN AI FUNCTION
-# -----------------------------------
-
 def ask_ai(question):
 
     try:
 
-        # NGO Detection
         ngo_name = find_ngo(question)
-
-        # -----------------------------------
-        # NGO VALIDATION
-        # -----------------------------------
 
         ngo_keywords = [
 
@@ -150,19 +109,16 @@ def ask_ai(question):
 
         ]
 
-        # Check predefined mappings
         mapping_found = any(
             key in question.lower()
             for key in NGO_MAPPINGS
         )
 
-        # Check NGO keywords
         keyword_found = any(
             keyword in question.lower()
             for keyword in ngo_keywords
         )
 
-        # Reject unrelated questions
         if not mapping_found and not keyword_found:
 
             return "Please ask questions related to NGOs or charitable organizations only."
@@ -173,25 +129,13 @@ def ask_ai(question):
 
         print(f"\nDetected NGO: {ngo_name}")
 
-        # -----------------------------------
-        # WIKIPEDIA RETRIEVAL
-        # -----------------------------------
-
         page = wiki.page(ngo_name)
 
         if not page.exists():
 
             return "No NGO information found."
 
-        # -----------------------------------
-        # FULL WIKIPEDIA CONTENT
-        # -----------------------------------
-
         content = page.text[:5000]
-
-        # -----------------------------------
-        # TEXT CHUNKING
-        # -----------------------------------
 
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=500,
@@ -202,19 +146,11 @@ def ask_ai(question):
 
         print(f"\nTotal Chunks Created: {len(chunks)}")
 
-        # -----------------------------------
-        # VECTOR DATABASE
-        # -----------------------------------
-
         vectordb = Chroma.from_texts(
             texts=chunks,
             embedding=embedding_model,
             persist_directory="chroma_db"
         )
-
-        # -----------------------------------
-        # SEMANTIC SEARCH
-        # -----------------------------------
 
         docs = vectordb.similarity_search(
             question,
@@ -228,10 +164,6 @@ def ask_ai(question):
             print(doc.page_content)
             print("\n------------------------\n")
 
-        # -----------------------------------
-        # COMBINE RETRIEVED CHUNKS
-        # -----------------------------------
-
         context = "\n".join(
             [doc.page_content for doc in docs]
         )
@@ -239,10 +171,6 @@ def ask_ai(question):
     except Exception as e:
 
         return f"RAG Error: {str(e)}"
-
-    # -----------------------------------
-    # PROMPT
-    # -----------------------------------
 
     prompt = f"""
 You are an NGO information assistant.
